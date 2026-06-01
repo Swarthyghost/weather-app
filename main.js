@@ -1,121 +1,194 @@
-// Define the API key for OpenWeatherMap
 const apiKey = '1eeb5c7b490626035222d0a054fa7268';
+let hourlyChartInstance = null;
 
-// Function to fetch weather data for a city
-async function getWeather() { // Declare an asynchronous function to get weather data
-    const cityInput = document.getElementById('cityInput'); // Get the city input element from the DOM
-    const city = cityInput.value.trim(); // Get the value from input and remove any leading/trailing whitespace
-    
-    // Check if the city input is empty
-    if (!city) { // If city is empty or only whitespace
-        showError('Please enter a city name'); // Call showError function with error message
-        return; // Exit the function early
-    } // End if statement
-    
-    try { // Start a try block to handle potential errors
-        // First, get the coordinates (latitude and longitude) for the city
-        const geoResponse = await fetch(`http://api.openweathermap.org/geo/1.0/direct?q=${city}&limit=1&appid=${apiKey}`); // Fetch geocoding data from OpenWeatherMap API
-        const geoData = await geoResponse.json(); // Parse the response as JSON
-        
-        // Check if the city was found
-        if (geoData.length === 0) { // If no results returned
-            showError('City not found. Please try again.'); // Call showError function with error message
-            return; // Exit the function early
-        } // End if statement
-        
-        // Extract latitude and longitude from the geocoding data
-        const lat = geoData[0].lat; // Get latitude from first result
-        const lon = geoData[0].lon; // Get longitude from first result
-        const country = geoData[0].country; // Get country code from first result
-        
-        // Fetch current weather data using coordinates
-        const weatherResponse = await fetch(`http://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`); // Fetch current weather data with metric units
-        const weatherData = await weatherResponse.json(); // Parse the response as JSON
-        
-        // Fetch 5-day forecast data using coordinates
-        const forecastResponse = await fetch(`http://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`); // Fetch 5-day forecast data with metric units
-        const forecastData = await forecastResponse.json(); // Parse the response as JSON
-        
-        // Display the weather data on the page
-        displayWeather(weatherData, country, forecastData); // Call displayWeather function with weather data, country, and forecast data
-        
-    } catch (error) { // Catch any errors that occurred in the try block
-        console.error('Error fetching weather data:', error); // Log the error to the console for debugging
-        showError('Failed to fetch weather data. Please try again.'); // Call showError function with error message
-    } // End catch block
-} // End getWeather function
+// Set current date
+const options = { weekday: 'long', month: 'long', day: 'numeric' };
+document.getElementById('currentDate').textContent = `(${new Date().toLocaleDateString('en-US', options)})`;
 
-// Function to display weather data on the page
-function displayWeather(data, country, forecastData) { // Declare function to display weather with data, country, and forecast parameters
-    const weatherDisplay = document.getElementById('weatherDisplay'); // Get the weather display container element
-    const errorMessage = document.getElementById('errorMessage'); // Get the error message container element
+async function getWeather() {
+    const cityInput = document.getElementById('cityInput');
+    const city = cityInput.value.trim();
     
-    // Hide error message and show weather display
-    errorMessage.classList.add('hidden'); // Add 'hidden' class to error message to hide it
-    weatherDisplay.classList.remove('hidden'); // Remove 'hidden' class from weather display to show it
+    if (!city) {
+        showError('Please enter a city name');
+        return;
+    }
     
-    // Update city name and country
-    document.getElementById('cityName').textContent = data.name; // Set city name text content
-    document.getElementById('country').textContent = country; // Set country text content
-    
-    // Update temperature
-    document.getElementById('temperature').textContent = Math.round(data.main.temp); // Set temperature text content, rounded to nearest integer
-    
-    // Update weather description
-    document.getElementById('description').textContent = data.weather[0].description; // Set weather description text content
-    
-    // Update humidity
-    document.getElementById('humidity').textContent = `${data.main.humidity}%`; // Set humidity text content with percentage sign
-    
-    // Update wind speed
-    document.getElementById('windSpeed').textContent = `${data.wind.speed} m/s`; // Set wind speed text content with units
-    
-    // Display 5-day forecast
-    displayForecast(forecastData); // Call displayForecast function with forecast data
-} // End displayWeather function
-
-// Function to display 5-day forecast
-function displayForecast(forecastData) { // Declare function to display forecast with forecastData parameter
-    const forecastContainer = document.getElementById('forecast'); // Get the forecast container element
-    forecastContainer.innerHTML = ''; // Clear any existing forecast items
-    
-    // Get one forecast per day (every 8th item, as data is in 3-hour intervals)
-    const dailyForecasts = forecastData.list.filter((item, index) => index % 8 === 0).slice(0, 5); // Filter forecast data to get one item per day for 5 days
-    
-    // Loop through each day's forecast
-    dailyForecasts.forEach(day => { // For each day in the forecast array
-        const date = new Date(day.dt * 1000); // Convert Unix timestamp to JavaScript Date object
-        const dayName = date.toLocaleDateString('en-US', { weekday: 'short' }); // Get the abbreviated day name (e.g., Mon, Tue)
-        const temp = Math.round(day.main.temp); // Round the temperature to nearest integer
-        const description = day.weather[0].description; // Get weather description
+    try {
+        const geoResponse = await fetch(`https://api.openweathermap.org/geo/1.0/direct?q=${city}&limit=1&appid=${apiKey}`);
+        const geoData = await geoResponse.json();
         
-        // Create forecast item HTML
-        const forecastItem = document.createElement('div'); // Create a new div element for the forecast item
-        forecastItem.className = 'flex justify-between items-center bg-gray-50 rounded-lg p-3'; // Add CSS classes for styling
-        forecastItem.innerHTML = ` // Set the inner HTML of the forecast item
-            <span class="font-semibold text-gray-700">${dayName}</span> <!-- Display day name with bold text -->
-            <span class="text-gray-600">${description}</span> <!-- Display weather description with gray text -->
-            <span class="font-bold text-gray-800">${temp}°C</span> <!-- Display temperature with bold text -->
-        `; // End template literal
+        if (geoData.length === 0) {
+            showError('City not found. Please try again.');
+            return;
+        }
         
-        forecastContainer.appendChild(forecastItem); // Append the forecast item to the forecast container
-    }); // End forEach loop
-} // End displayForecast function
+        const lat = geoData[0].lat;
+        const lon = geoData[0].lon;
+        const country = geoData[0].country;
+        
+        // Update input to show City, Country
+        cityInput.value = `${geoData[0].name}, ${country}`;
+        
+        const weatherResponse = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`);
+        const weatherData = await weatherResponse.json();
+        
+        const forecastResponse = await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`);
+        const forecastData = await forecastResponse.json();
+        
+        displayWeather(weatherData, forecastData);
+        
+    } catch (error) {
+        console.error('Error fetching weather data:', error);
+        showError('Failed to fetch weather data. Please try again.');
+    }
+}
 
-// Function to show error message
-function showError(message) { // Declare function to show error with message parameter
-    const weatherDisplay = document.getElementById('weatherDisplay'); // Get the weather display container element
-    const errorMessage = document.getElementById('errorMessage'); // Get the error message container element
+function displayWeather(data, forecastData) {
+    const weatherDisplay = document.getElementById('weatherDisplay');
+    const errorMessage = document.getElementById('errorMessage');
     
-    // Hide weather display and show error message
-    weatherDisplay.classList.add('hidden'); // Add 'hidden' class to weather display to hide it
-    errorMessage.classList.remove('hidden'); // Remove 'hidden' class from error message to show it
-    errorMessage.querySelector('p').textContent = message; // Set the error message text content
-} // End showError function
+    errorMessage.classList.add('hidden');
+    weatherDisplay.classList.remove('hidden');
+    
+    document.getElementById('temperature').textContent = Math.round(data.main.temp);
+    document.getElementById('description').textContent = data.weather[0].description;
+    document.getElementById('humidity').textContent = `${data.main.humidity}%`;
+    document.getElementById('windSpeed').textContent = `${data.wind.speed} km/h`;
+    
+    displayForecast(forecastData);
+    displayHourlyChart(forecastData);
+}
 
-// Add event listener for Enter key on input
-document.getElementById('cityInput').addEventListener('keypress', function(event) { // Add keypress event listener to city input
-    if (event.key === 'Enter') { // Check if the pressed key is Enter
-        getWeather(); // Call getWeather function
-    } // End if statement
-}); // End event listener
+function displayForecast(forecastData) {
+    const forecastContainer = document.getElementById('forecast');
+    forecastContainer.innerHTML = '';
+    
+    // Get daily forecast by filtering list to get one reading per day
+    const dailyForecasts = [];
+    const seenDays = new Set();
+    
+    for (const item of forecastData.list) {
+        const date = new Date(item.dt * 1000);
+        const day = date.toLocaleDateString('en-US', { weekday: 'long' });
+        
+        if (!seenDays.has(day) && seenDays.size < 6) {
+            seenDays.add(day);
+            dailyForecasts.push({
+                dayName: day,
+                temp: Math.round(item.main.temp),
+                description: item.weather[0].description
+            });
+        }
+    }
+    
+    // Create elements
+    dailyForecasts.slice(1, 6).forEach((day, index) => {
+        const forecastItem = document.createElement('div');
+        forecastItem.className = 'forecast-item';
+        
+        forecastItem.innerHTML = `
+            <div style="display:flex; align-items:center;">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="2"><path d="M17.5 19C19.9853 19 22 16.9853 22 14.5C22 12.1325 20.1783 10.1983 17.8687 10.0275C17.4332 6.60288 14.4988 4 11 4C7.13401 4 4 7.13401 4 11C4 11.238 4.01185 11.4732 4.03503 11.7046C2.31682 12.3995 1 14.1206 1 16.25C1 18.8734 3.12665 21 5.75 21H17.5V19Z"/></svg>
+                <span class="day">${index === 0 ? 'Today' : day.dayName.substring(0, 3)}</span>
+            </div>
+            <span class="desc">${day.description}</span>
+            <span class="temp">${day.temp}°</span>
+        `;
+        forecastContainer.appendChild(forecastItem);
+    });
+}
+
+function displayHourlyChart(forecastData) {
+    const hourlyData = forecastData.list.slice(0, 8);
+    const labels = hourlyData.map(item => {
+        const date = new Date(item.dt * 1000);
+        return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+    });
+    const temps = hourlyData.map(item => Math.round(item.main.temp));
+    
+    const ctx = document.getElementById('hourlyChart').getContext('2d');
+    
+    if (hourlyChartInstance) {
+        hourlyChartInstance.destroy();
+    }
+    
+    hourlyChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Temperature',
+                data: temps,
+                borderColor: '#FFB03A',
+                backgroundColor: 'transparent',
+                borderWidth: 2,
+                pointBackgroundColor: '#FFB03A',
+                pointBorderColor: '#1C1D21',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.y + '°';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false, drawBorder: false },
+                    ticks: { color: '#8B8D98', font: { size: 10 } }
+                },
+                y: {
+                    display: false,
+                    min: Math.min(...temps) - 2,
+                    max: Math.max(...temps) + 2
+                }
+            },
+            layout: {
+                padding: { top: 20, right: 20, bottom: 0, left: 20 }
+            }
+        },
+        plugins: [{
+            id: 'topLabels',
+            afterDatasetsDraw(chart) {
+                const { ctx, data, chartArea: { top } } = chart;
+                ctx.save();
+                ctx.font = '12px Inter';
+                ctx.fillStyle = '#FFFFFF';
+                ctx.textAlign = 'center';
+                const meta = chart.getDatasetMeta(0);
+                meta.data.forEach((point, index) => {
+                    const value = data.datasets[0].data[index];
+                    ctx.fillText(value + '°', point.x, point.y - 10);
+                });
+                ctx.restore();
+            }
+        }]
+    });
+}
+
+function showError(message) {
+    const weatherDisplay = document.getElementById('weatherDisplay');
+    const errorMessage = document.getElementById('errorMessage');
+    
+    weatherDisplay.classList.add('hidden');
+    errorMessage.classList.remove('hidden');
+    errorMessage.textContent = message;
+}
+
+document.getElementById('cityInput').addEventListener('keypress', function(event) {
+    if (event.key === 'Enter') {
+        getWeather();
+    }
+});
