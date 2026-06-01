@@ -1,0 +1,65 @@
+<!DOCTYPE html> <!-- Define the document type as HTML5 -->
+<html lang="en"> <!-- Start the HTML element with English language attribute -->
+<head> <!-- Start the head section containing metadata -->
+    <meta charset="UTF-8"> <!-- Set character encoding to UTF-8 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Make the page responsive on mobile devices -->
+    <title>Weather App</title> <!-- Set the page title displayed in browser tab -->
+    <!-- Include Tailwind CSS via CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head> <!-- End the head section -->
+<body class="bg-gradient-to-br from-blue-400 to-blue-600 min-h-screen flex items-center justify-center p-4"> <!-- Set body with gradient background, full height, centered content, and padding -->
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full"> <!-- Create main card container with white background, rounded corners, shadow, padding, and max width -->
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Weather App</h1> <!-- Display app title with large bold text, centered, dark color, and bottom margin -->
+        
+        <!-- Input section for city name -->
+        <div class="mb-6"> <!-- Create container for input with bottom margin -->
+            <input type="text" id="cityInput" placeholder="Enter city name" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition duration-300"> <!-- Create text input for city with full width, padding, border, rounded corners, focus styles, and smooth transition -->
+            <button onclick="getWeather()" class="w-full mt-3 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition duration-300 cursor-pointer">Get Weather</button> <!-- Create button to fetch weather with full width, blue background, hover effect, white text, padding, rounded corners, and transition -->
+        </div> <!-- End input container -->
+        
+        <!-- Weather display section (hidden by default) -->
+        <div id="weatherDisplay" class="hidden"> <!-- Create weather display container, initially hidden -->
+            <div class="text-center mb-4"> <!-- Create container for city name with center alignment and bottom margin -->
+                <h2 id="cityName" class="text-2xl font-bold text-gray-800"></h2> <!-- Display city name with large bold text -->
+                <p id="country" class="text-gray-600"></p> <!-- Display country name with gray text -->
+            </div> <!-- End city name container -->
+            
+            <div class="flex justify-center items-center mb-4"> <!-- Create flex container for temperature with center alignment and bottom margin -->
+                <span id="temperature" class="text-6xl font-bold text-gray-800"></span> <!-- Display temperature with extra large bold text -->
+                <span class="text-2xl text-gray-600 ml-2">°C</span> <!-- Display Celsius unit with medium text and left margin -->
+            </div> <!-- End temperature container -->
+            
+            <div class="text-center mb-4"> <!-- Create container for weather description with center alignment and bottom margin -->
+                <p id="description" class="text-xl text-gray-700 capitalize"></p> <!-- Display weather description with capitalization -->
+            </div> <!-- End description container -->
+            
+            <div class="grid grid-cols-2 gap-4"> <!-- Create grid layout for additional weather details with 2 columns and gap -->
+                <div class="bg-blue-50 rounded-lg p-4 text-center"> <!-- Create humidity card with light blue background, rounded corners, padding, and center alignment -->
+                    <p class="text-gray-600 text-sm">Humidity</p> <!-- Display humidity label with small gray text -->
+                    <p id="humidity" class="text-xl font-bold text-gray-800"></p> <!-- Display humidity value with large bold text -->
+                </div> <!-- End humidity card -->
+                <div class="bg-blue-50 rounded-lg p-4 text-center"> <!-- Create wind speed card with light blue background, rounded corners, padding, and center alignment -->
+                    <p class="text-gray-600 text-sm">Wind Speed</p> <!-- Display wind speed label with small gray text -->
+                    <p id="windSpeed" class="text-xl font-bold text-gray-800"></p> <!-- Display wind speed value with large bold text -->
+                </div> <!-- End wind speed card -->
+            </div> <!-- End grid container -->
+            
+            <!-- 5-day forecast section -->
+            <div class="mt-6"> <!-- Create container for forecast with top margin -->
+                <h3 class="text-lg font-bold text-gray-800 mb-3">5-Day Forecast</h3> <!-- Display forecast title with large bold text and bottom margin -->
+                <div id="forecast" class="space-y-2"> <!-- Create container for forecast items with vertical spacing -->
+                    <!-- Forecast items will be added here dynamically -->
+                </div> <!-- End forecast container -->
+            </div> <!-- End forecast section -->
+        </div> <!-- End weather display container -->
+        
+        <!-- Error message container (hidden by default) -->
+        <div id="errorMessage" class="hidden text-center"> <!-- Create error message container, initially hidden, with center alignment -->
+            <p class="text-red-500 font-semibold"></p> <!-- Display error text with red color and bold font -->
+        </div> <!-- End error message container -->
+    </div> <!-- End main card container -->
+    
+    <!-- Link to JavaScript file -->
+    <script src="main.js"></script> <!-- Include the main.js JavaScript file -->
+</body> <!-- End the body section -->
+</html> <!-- End the HTML element -->
